@@ -74,7 +74,7 @@ export default async (processingConfig: ProcessingConfig, dir: string, log: Proc
             manv: vehicle.manv,
             vehiculeid: vehicle.id,
             typevehicules: unique(others.map(v => v.catv)).join('/'),
-            manoeuvehicules: unique(others.map(v => v.manv)).join('/'),
+            manoeuvehicules: unique(others.map(v => v.manv?.trim())).join('/'),
             numVehicules: others.length
           }
           lines.push(Object.fromEntries(outputColumns.map(c => [c, line[c] ?? ''])))
