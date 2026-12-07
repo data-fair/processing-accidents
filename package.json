@@ -1,6 +1,6 @@
 {
   "name": "@data-fair/processing-accidents",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Load the French road accidents database (BAAC) and keep the accidents involving a light mobility vehicle (bicycle, e-bike, personal mobility device)",
   "main": "index.ts",
   "type": "module",
