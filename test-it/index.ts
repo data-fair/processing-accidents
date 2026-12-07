@@ -53,4 +53,13 @@ describe('Accidents processing', () => {
     const rows = await csv2json(lines.join('\n')) as Record<string, unknown>[]
     assert.deepEqual(rows.map(r => String(r.catv)).sort(), ['50', '80'])
   })
+
+  it('should keep only the configured vehicle types, the others counting as other vehicles', async () => {
+    const lines = await runOnResources({ vehicleTypes: ['1'] }, async (dir) => {
+      const file = path.join(dir, 'vehicules-2024.csv')
+      await fs.writeFile(file, (await fs.readFile(file, 'utf8')).replace('"Z01";"2";"1"', '"Z01";"2";"80"'))
+    })
+    const rows = await csv2json(lines.join('\n')) as Record<string, unknown>[]
+    assert.deepEqual(rows.map(r => [String(r.catv), String(r.typevehicules)]), [['1', '80']])
+  })
 })

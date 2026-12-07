@@ -54,6 +54,21 @@
           "title": "Filtrer les accidents par département",
           "description": "Numéro du département (ex. 56). Laisser vide pour garder toute la France."
         },
+        "vehicleTypes": {
+          "type": "array",
+          "title": "Types d'engins à inclure",
+          "description": "Seules les victimes circulant sur l'un de ces engins sont gardées. Les engins non cochés sont traités comme les autres véhicules.",
+          "default": ["1", "80", "50", "60"],
+          "items": {
+            "type": "string",
+            "oneOf": [
+              { "const": "1", "title": "Vélo" },
+              { "const": "80", "title": "Vélo à assistance électrique (VAE)" },
+              { "const": "50", "title": "EDP à moteur (trottinette électrique, gyroroue…)" },
+              { "const": "60", "title": "EDP sans moteur (trottinette, roller, skate…)" }
+            ]
+          }
+        },
         "url": {
           "type": "string",
           "title": "URL de la source des données",

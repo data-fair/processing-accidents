@@ -8,6 +8,19 @@ import type { ProcessingConfig } from '#types/processingConfig/index.ts'
 import { OUTPUT_FILE } from './process.ts'
 import schema from './schema.json' with { type: 'json' }
 
+const DESCRIPTION = `Ce jeu de données est construit à partir des [bases de données annuelles des accidents corporels de la circulation routière](https://www.data.gouv.fr/datasets/53698f4ca3a729239d2036df/), depuis 2005. Ces accidents sont survenus sur une voie ouverte à la circulation publique, impliquent au moins un véhicule et ont fait au moins une victime ayant nécessité des soins. Les informations sont saisies par l'unité des forces de l'ordre (police, gendarmerie…) intervenue sur le lieu de l'accident, dans le bulletin d'analyse des accidents corporels. L'ensemble de ces bulletins forme le fichier national dit « fichier BAAC », administré par l'Observatoire national interministériel de la sécurité routière (ONISR).
+
+Il recense les accidents impliquant au moins un engin de mobilité légère :
+
+- vélo ;
+- vélo à assistance électrique (VAE) ;
+- engin de déplacement personnel à moteur (EDPM : trottinette électrique, gyroroue, hoverboard…) ;
+- engin de déplacement personnel sans moteur (trottinette, roller, skate…).
+
+La colonne « Type d'engin » indique sur lequel circulait la victime.
+
+Les données source sont réparties en 4 fichiers par année. Elles sont regroupées ici dans un seul fichier où chaque ligne correspond à une personne circulant sur l'un de ces engins. Un même accident peut donc occuper plusieurs lignes, par exemple si plusieurs personnes étaient sur le même vélo (siège enfant) ou si plusieurs engins sont impliqués. Certains champs d'origine sont omis, d'autres sont calculés, et les codes sont remplacés par leur libellé dans le dictionnaire des variables.`
+
 export const displayBytes = (aSize: number): string => {
   aSize = Math.abs(parseInt(String(aSize), 10))
   if (aSize === 0) return '0 octets'
@@ -32,7 +45,8 @@ export default async (
   } else {
     formData.append('schema', JSON.stringify(schema))
     formData.append('title', processingConfig.datasetTitle || 'Accidents des mobilités légères')
-    formData.append('description', 'Victimes des accidents corporels de la circulation routière (fichier BAAC) circulant à vélo, à vélo à assistance électrique (VAE) ou en engin de déplacement personnel (EDP, avec ou sans moteur) : une ligne par victime.')
+    formData.append('summary', 'Victimes des accidents corporels de la route circulant à vélo, à vélo à assistance électrique ou en trottinette et autres engins de déplacement personnel, en France depuis 2005.')
+    formData.append('description', DESCRIPTION)
     formData.append('keywords', JSON.stringify(['accidents', 'sécurité routière', 'BAAC', 'mobilités légères', 'micromobilité', 'vélo', 'VAE', 'trottinette', 'EDP', 'EDPM']))
     await log.step('Création du jeu de données')
   }

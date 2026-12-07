@@ -1,6 +1,6 @@
 [
   {
-    "key": "Num_Acc",
+    "key": "num_acc",
     "type": "string",
     "title": "Identifiant de l'accident",
     "description": "Identifiant unique de l'accident ; partagé par toutes les lignes décrivant le même accident (une ligne par victime).",
@@ -579,7 +579,7 @@
   },
   {
     "key": "catv",
-    "type": "string",
+    "type": "integer",
     "title": "Type d'engin",
     "description": "Catégorie du véhicule de la victime : bicyclette, vélo à assistance électrique (VAE) ou engin de déplacement personnel (EDP) avec ou sans moteur.",
     "x-group": "Véhicule",
@@ -840,7 +840,7 @@
     }
   },
   {
-    "key": "numVehicules",
+    "key": "numvehicules",
     "type": "integer",
     "title": "Nombre d'autres véhicules",
     "description": "Nombre d'autres véhicules impliqués, hors vélos, VAE et EDP ; si tous les autres véhicules en sont, nombre d'autres vélos, VAE ou EDP.",

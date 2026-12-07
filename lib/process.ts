@@ -80,6 +80,8 @@ export default async (processingConfig: ProcessingConfig, dir: string, log: Proc
   await fs.writeFile(filePath, fieldKeys.join(',') + '\n')
   // dep is a string code ("01", "2A", "971"), the filter an integer
   const filter = processingConfig.filter ? String(processingConfig.filter).padStart(2, '0') : undefined
+  // the vehicles kept as victims' vehicles; the others are handled like any other vehicle
+  const keptTypes = new Set<string>(processingConfig.vehicleTypes ?? [...LIGHT_VEHICLES])
 
   const years = await listYears(dir)
   await log.info(`Années à traiter : ${years[0]} à ${years[years.length - 1]}`)
@@ -89,11 +91,11 @@ export default async (processingConfig: ProcessingConfig, dir: string, log: Proc
     const usagersVelo: Record<string, unknown>[] = []
     accidentsVelos.forEach(accident => {
       Object.values(accident.vehicules).forEach((vehicule: Vehicule, i, vehicules) => {
-        if (LIGHT_VEHICLES.has(vehicule.catv ?? '')) {
+        if (keptTypes.has(vehicule.catv ?? '')) {
           const autreVehicules = vehicules.filter((v, j) => i !== j)
-          const autreVehiculesLourds = autreVehicules.filter(v => !LIGHT_VEHICLES.has(v.catv ?? ''))
-          // other vehicles: the heavier ones, or the other light vehicles when there are none
-          const autres = autreVehiculesLourds.length ? autreVehiculesLourds : autreVehicules
+          const autreVehiculesNonGardes = autreVehicules.filter(v => !keptTypes.has(v.catv ?? ''))
+          // other vehicles: those not kept, or the other kept ones when there are none
+          const autres = autreVehiculesNonGardes.length ? autreVehiculesNonGardes : autreVehicules
           if (vehicule.usagers) {
             vehicule.usagers.forEach(usager => {
               usagersVelo.push(Object.assign({
