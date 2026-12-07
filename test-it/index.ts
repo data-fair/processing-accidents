@@ -73,5 +73,6 @@ describe('Accidents processing', () => {
     assert.ok(all.keywords.includes('micromobilité'))
     assert.ok(!all.description.includes('ne figurent pas dans ce jeu'))
     assert.equal(all.spatial, 'Département 56')
+    assert.ok(typeof all.searchTerms === 'string' && all.searchTerms.length <= 1000)
   })
 })

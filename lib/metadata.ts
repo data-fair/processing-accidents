@@ -93,12 +93,13 @@ export const datasetMetadata = (keptTypes: Set<string>, years: number[], departm
     ...(types.length > 1 ? ['mobilités légères', 'micromobilité'] : []),
     ...types.flatMap(t => t.keywords)
   ])
+  // a single text field (max 1000 characters), one term per line
   const searchTerms = unique([
     'accidents de la circulation', 'insécurité routière', 'victimes', 'blessés', 'tués', 'mortalité routière',
     'gravité des accidents', 'ONISR', 'Observatoire national interministériel de la sécurité routière',
     'bulletin d\'analyse des accidents corporels', 'mobilité douce', 'mobilités actives',
     ...types.flatMap(t => t.searchTerms)
-  ])
+  ]).join('\n')
 
   return {
     summary,
