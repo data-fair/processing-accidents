@@ -3,7 +3,7 @@ import path from 'path'
 import csv from 'csv-parser'
 import type { ProcessingContext } from '@data-fair/lib-common-types/processings.js'
 import type { ProcessingConfig } from '#types/processingConfig/index.ts'
-import type { Accident, Usager, Vehicule } from './processFormat2021.ts'
+import { LIGHT_VEHICLES, type Accident, type Usager, type Vehicule } from './processFormat2021.ts'
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
@@ -128,8 +128,7 @@ export default async (year: number, dir: string, log: ProcessingContext<Processi
       accidents[row.Num_Acc].vehicules[row.num_veh] = v
     }
   }
-  const accidentsVelos = Object.values(accidents).filter(accident => {
-    return Object.values(accident.vehicules).find(v => v.catv === '1')
+  return Object.values(accidents).filter(accident => {
+    return Object.values(accident.vehicules).some(v => LIGHT_VEHICLES.has(v.catv ?? ''))
   })
-  return accidentsVelos
 }

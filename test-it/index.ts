@@ -3,6 +3,7 @@ import { it, describe } from 'node:test'
 import os from 'node:os'
 import path from 'node:path'
 import fs from 'fs-extra'
+import { csv2json } from 'json-2-csv'
 import type { ProcessingConfig } from '../types/processingConfig/index.ts'
 import process, { listYears, OUTPUT_FILE } from '../lib/process.ts'
 
@@ -12,9 +13,10 @@ const log = { step: async () => {}, task: async () => {}, progress: async () => 
 
 // test-it/resources holds one 2024 accident between two bicycles, extracted from the real BAAC files,
 // plus a pedestrian (catu 3, locp " -1") attached to one of the bicycles
-const runOnResources = async (processingConfig: Partial<ProcessingConfig> = {}) => {
+const runOnResources = async (processingConfig: Partial<ProcessingConfig> = {}, prepareDir?: (dir: string) => Promise<void>) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'processing-accidents-'))
   await fs.copy(path.join(import.meta.dirname, 'resources'), dir)
+  await prepareDir?.(dir)
   await process({ datasetMode: 'create', ...processingConfig } as ProcessingConfig, dir, log)
   const lines = (await fs.readFile(path.join(dir, OUTPUT_FILE), 'utf8')).split('\n').filter(Boolean)
   await fs.remove(dir)
@@ -40,5 +42,15 @@ describe('Accidents processing', () => {
   it('should filter on the department', async () => {
     assert.equal((await runOnResources({ filter: 75 })).length, 3)
     assert.equal((await runOnResources({ filter: 56 })).length, 1)
+  })
+
+  it('should keep e-bikes and personal mobility devices and type the vehicle', async () => {
+    const lines = await runOnResources({}, async (dir) => {
+      const file = path.join(dir, 'vehicules-2024.csv')
+      const content = await fs.readFile(file, 'utf8')
+      await fs.writeFile(file, content.replace('"Z01";"2";"1"', '"Z01";"2";"80"').replace('"A01";"2";"1"', '"A01";"2";"50"'))
+    })
+    const rows = await csv2json(lines.join('\n')) as Record<string, unknown>[]
+    assert.deepEqual(rows.map(r => String(r.catv)).sort(), ['50', '80'])
   })
 })

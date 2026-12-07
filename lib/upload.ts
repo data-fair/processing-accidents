@@ -31,7 +31,9 @@ export default async (
     await log.step('Mise à jour du jeu de données')
   } else {
     formData.append('schema', JSON.stringify(schema))
-    formData.append('title', processingConfig.datasetTitle || 'accidents de velo')
+    formData.append('title', processingConfig.datasetTitle || 'Accidents des mobilités légères')
+    formData.append('description', 'Victimes des accidents corporels de la circulation routière (fichier BAAC) circulant à vélo, à vélo à assistance électrique (VAE) ou en engin de déplacement personnel (EDP, avec ou sans moteur) : une ligne par victime.')
+    formData.append('keywords', JSON.stringify(['accidents', 'sécurité routière', 'BAAC', 'mobilités légères', 'micromobilité', 'vélo', 'VAE', 'trottinette', 'EDP', 'EDPM']))
     await log.step('Création du jeu de données')
   }
 

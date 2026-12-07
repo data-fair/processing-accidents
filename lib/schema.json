@@ -578,6 +578,26 @@
     }
   },
   {
+    "key": "catv",
+    "type": "string",
+    "title": "Type d'engin",
+    "description": "Catégorie du véhicule de la victime : bicyclette, vélo à assistance électrique (VAE) ou engin de déplacement personnel (EDP) avec ou sans moteur.",
+    "x-group": "Véhicule",
+    "x-labels": {
+      "1": "Bicyclette",
+      "80": "VAE",
+      "50": "EDP à moteur",
+      "60": "EDP sans moteur"
+    },
+    "x-capabilities": {
+      "insensitive": false,
+      "textAgg": false,
+      "text": false,
+      "textStandard": false,
+      "values": true
+    }
+  },
+  {
     "key": "obs",
     "type": "integer",
     "title": "Obstacle fixe heurté",
@@ -707,7 +727,7 @@
     "key": "vehiculeid",
     "type": "string",
     "title": "Identifiant du véhicule",
-    "description": "Identifiant du véhicule cycliste au sein de l'accident, préfixé par le numéro d'accident.",
+    "description": "Identifiant du véhicule de la victime (vélo, VAE ou EDP) au sein de l'accident, préfixé par le numéro d'accident.",
     "x-group": "Véhicule",
     "x-capabilities": {
       "insensitive": false,
@@ -721,7 +741,7 @@
     "key": "typevehicules",
     "type": "string",
     "title": "Type des autres véhicules",
-    "description": "Catégories des autres véhicules impliqués, hors vélos ; 1 (bicyclette) si tous les autres véhicules sont des vélos.",
+    "description": "Catégories des autres véhicules impliqués, hors vélos, VAE et EDP ; celles des autres vélos, VAE ou EDP si tous les autres véhicules en sont.",
     "x-group": "Véhicule",
     "separator": " / ",
     "x-labels": {
@@ -778,7 +798,7 @@
     "key": "manoeuvehicules",
     "type": "string",
     "title": "Manœuvre des autres véhicules",
-    "description": "Manœuvres des autres véhicules impliqués, hors vélos ; celles des autres vélos si tous les autres véhicules sont des vélos.",
+    "description": "Manœuvres des autres véhicules impliqués, hors vélos, VAE et EDP ; celles des autres vélos, VAE ou EDP si tous les autres véhicules en sont.",
     "x-group": "Véhicule",
     "separator": " / ",
     "x-labels": {
@@ -823,7 +843,7 @@
     "key": "numVehicules",
     "type": "integer",
     "title": "Nombre d'autres véhicules",
-    "description": "Nombre d'autres véhicules impliqués, hors vélos ; si tous les autres véhicules sont des vélos, nombre d'autres vélos.",
+    "description": "Nombre d'autres véhicules impliqués, hors vélos, VAE et EDP ; si tous les autres véhicules en sont, nombre d'autres vélos, VAE ou EDP.",
     "x-group": "Véhicule",
     "x-capabilities": {
       "insensitive": false,

@@ -22,6 +22,9 @@ export interface Accident {
   [key: string]: unknown
 }
 
+// light mobility vehicles (catv): bicycle, e-bike (VAE), motorised and non-motorised personal mobility devices (EDP)
+export const LIGHT_VEHICLES = new Set(['1', '80', '50', '60'])
+
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 
@@ -119,8 +122,7 @@ export default async (year: number, dir: string, log: ProcessingContext<Processi
       accidents[row.Num_Acc].vehicules[row.num_veh] = v
     }
   }
-  const accidentsVelos = Object.values(accidents).filter(accident => {
-    return Object.values(accident.vehicules).find(v => v.catv === '1')
+  return Object.values(accidents).filter(accident => {
+    return Object.values(accident.vehicules).some(v => LIGHT_VEHICLES.has(v.catv ?? ''))
   })
-  return accidentsVelos
 }

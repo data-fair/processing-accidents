@@ -4,7 +4,7 @@ import { json2csv } from 'json-2-csv'
 import type { ProcessingContext } from '@data-fair/lib-common-types/processings.js'
 import type { ProcessingConfig } from '#types/processingConfig/index.ts'
 import processFormat2018 from './processFormat2018.ts' // Pour traiter les fichiers de 2005 à 2018
-import processFormat2021, { type Vehicule } from './processFormat2021.ts' // Pour traiter les fichiers à partir de 2019
+import processFormat2021, { LIGHT_VEHICLES, type Vehicule } from './processFormat2021.ts' // Pour traiter les fichiers à partir de 2019
 
 export const OUTPUT_FILE = 'accidentsVelo.csv'
 
@@ -49,6 +49,7 @@ const fields = {
   secuexist: 'existence securite',
   equipement: 'equipement(s) securite',
   // vehicules
+  catv: 'type engin',
   obs: 'obstacle fixe heurte',
   obsm: 'obstacle mobile heurte',
   choc: 'localisation choc',
@@ -88,20 +89,23 @@ export default async (processingConfig: ProcessingConfig, dir: string, log: Proc
     const usagersVelo: Record<string, unknown>[] = []
     accidentsVelos.forEach(accident => {
       Object.values(accident.vehicules).forEach((vehicule: Vehicule, i, vehicules) => {
-        if (vehicule.catv === '1') {
+        if (LIGHT_VEHICLES.has(vehicule.catv ?? '')) {
           const autreVehicules = vehicules.filter((v, j) => i !== j)
-          const autreVehiculesNonVelos = autreVehicules.filter(v => v.catv !== '1')
+          const autreVehiculesLourds = autreVehicules.filter(v => !LIGHT_VEHICLES.has(v.catv ?? ''))
+          // other vehicles: the heavier ones, or the other light vehicles when there are none
+          const autres = autreVehiculesLourds.length ? autreVehiculesLourds : autreVehicules
           if (vehicule.usagers) {
             vehicule.usagers.forEach(usager => {
               usagersVelo.push(Object.assign({
+                catv: vehicule.catv,
                 obs: vehicule.obs,
                 obsm: vehicule.obsm,
                 choc: vehicule.choc,
                 manv: vehicule.manv,
                 vehiculeid: vehicule.id,
-                typevehicules: autreVehicules.length ? (autreVehiculesNonVelos.length === 0 ? '1' : autreVehiculesNonVelos.map(v => v.catv).filter((v, i, s) => s.indexOf(v) === i).join(', ')) : undefined,
-                manoeuvehicules: ((autreVehiculesNonVelos.length === 0) ? autreVehicules.filter(v => v.catv === '1') : autreVehiculesNonVelos).map(v => v.manv).filter((v, i, s) => s.indexOf(v) === i).join(', '),
-                numVehicules: (autreVehiculesNonVelos.length === 0) ? autreVehicules.length : autreVehiculesNonVelos.length
+                typevehicules: autres.length ? autres.map(v => v.catv).filter((v, i, s) => s.indexOf(v) === i).join(', ') : undefined,
+                manoeuvehicules: autres.map(v => v.manv).filter((v, i, s) => s.indexOf(v) === i).join(', '),
+                numVehicules: autres.length
               }, usager, accident))
             })
           }

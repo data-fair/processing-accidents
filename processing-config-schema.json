@@ -14,7 +14,7 @@
             "datasetTitle": {
               "type": "string",
               "title": "Titre du jeu de données à créer",
-              "default": "accidents de velo",
+              "default": "Accidents des mobilités légères",
               "description": "Le jeu de données est créé au premier lancement, puis le traitement passe automatiquement en mode mise à jour."
             }
           }
