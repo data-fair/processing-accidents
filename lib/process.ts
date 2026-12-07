@@ -42,10 +42,12 @@ export const keptVehicleTypes = (processingConfig: ProcessingConfig): Set<string
 export default async (processingConfig: ProcessingConfig, dir: string, log: ProcessingContext<ProcessingConfig>['log']): Promise<void> => {
   await log.step('Processing the data')
   const filePath = path.join(dir, OUTPUT_FILE)
-  await fs.writeFile(filePath, columns.join(',') + '\n')
   // dep is a string code ("01", "2A", "971"), the filter an integer
   const department = processingConfig.filter ? String(processingConfig.filter).padStart(2, '0') : undefined
   const keptTypes = keptVehicleTypes(processingConfig)
+  // with a single vehicle type the column would be constant: leave it out to keep the bicycle-only dataset schema
+  const outputColumns = keptTypes.size > 1 ? columns : columns.filter(c => c !== 'catv')
+  await fs.writeFile(filePath, outputColumns.join(',') + '\n')
 
   const years = await listYears(dir)
   await log.info(`Years to process: ${years[0]} to ${years[years.length - 1]}`)
@@ -75,7 +77,7 @@ export default async (processingConfig: ProcessingConfig, dir: string, log: Proc
             manoeuvehicules: unique(others.map(v => v.manv)).join('/'),
             numVehicules: others.length
           }
-          lines.push(Object.fromEntries(columns.map(c => [c, line[c] ?? ''])))
+          lines.push(Object.fromEntries(outputColumns.map(c => [c, line[c] ?? ''])))
         }
       })
     }
