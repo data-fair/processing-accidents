@@ -14,7 +14,7 @@ export const run: RunFunction<ProcessingConfig> = async (context) => {
   await process(processingConfig, tmpDir, log)
 
   if (isStopped()) {
-    await log.warning('Traitement interrompu, pas de publication')
+    await log.warning('Processing stopped, nothing published')
     return
   }
 

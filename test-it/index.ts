@@ -6,6 +6,7 @@ import fs from 'fs-extra'
 import { csv2json } from 'json-2-csv'
 import type { ProcessingConfig } from '../types/processingConfig/index.ts'
 import process, { listYears, OUTPUT_FILE } from '../lib/process.ts'
+import { datasetMetadata } from '../lib/metadata.ts'
 
 import processingConfigSchema from '../processing-config-schema.json' with { type: 'json' }
 
@@ -61,5 +62,16 @@ describe('Accidents processing', () => {
     })
     const rows = await csv2json(lines.join('\n')) as Record<string, unknown>[]
     assert.deepEqual(rows.map(r => [String(r.catv), String(r.typevehicules)]), [['1', '80']])
+  })
+
+  it('should describe the kept vehicle types in the metadata', () => {
+    const bicycles = datasetMetadata(new Set(['1']), [2005, 2025])
+    assert.deepEqual(bicycles.keywords, ['accidents de la route', 'sécurité routière', 'accidentologie', 'BAAC', 'vélo', 'cyclistes'])
+    assert.ok(bicycles.description.includes('ne figurent pas dans ce jeu'))
+    assert.deepEqual(bicycles.temporal, { start: '2005-01-01', end: '2025-12-31' })
+    const all = datasetMetadata(new Set(['1', '80', '50', '60']), [2005, 2025], '56')
+    assert.ok(all.keywords.includes('micromobilité'))
+    assert.ok(!all.description.includes('ne figurent pas dans ce jeu'))
+    assert.equal(all.spatial, 'Département 56')
   })
 })

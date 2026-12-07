@@ -3,8 +3,8 @@ import path from 'path'
 import { json2csv } from 'json-2-csv'
 import type { ProcessingContext } from '@data-fair/lib-common-types/processings.js'
 import type { ProcessingConfig } from '#types/processingConfig/index.ts'
-import processFormat2018 from './processFormat2018.ts' // Pour traiter les fichiers de 2005 à 2018
-import processFormat2021, { LIGHT_VEHICLES, type Vehicule } from './processFormat2021.ts' // Pour traiter les fichiers à partir de 2019
+import processFormat2018 from './processFormat2018.ts'
+import processFormat2021, { LIGHT_VEHICLES, type Vehicle } from './processFormat2021.ts'
 
 export const OUTPUT_FILE = 'accidentsVelo.csv'
 
@@ -12,58 +12,19 @@ let shouldBeStopped = false
 export const setShouldBeStopped = (v: boolean) => { shouldBeStopped = v }
 export const isStopped = (): boolean => shouldBeStopped
 
-// fields to keep for the final file in order to have the same output format
-const fields = {
+// output columns, in this order; the keys are those of the existing datasets
+const columns = [
   // caracteristiques
-  Num_Acc: 'identifiant accident',
-  date: 'date',
-  an: 'annee',
-  mois: 'mois',
-  jour: 'jour',
-  hrmn: 'heure',
-  dep: 'departement', // need improvements
-  com: 'commune',
-  lat: 'lat',
-  long: 'lon',
-  agg: 'en agglomeration',
-  int: 'type intersection',
-  col: 'type collision',
-  lum: 'luminosite',
-  atm: 'conditions atmosperiques',
+  'Num_Acc', 'date', 'an', 'mois', 'jour', 'hrmn', 'dep', 'com', 'lat', 'long', 'agg', 'int', 'col', 'lum', 'atm',
   // lieux
-  catr: 'type route',
-  circ: 'circulation',
-  nbv: 'nb voies',
-  prof: 'profil long route',
-  plan: 'trace plan route',
-  lartpc: 'largeur TPC',
-  larrout: 'largeur route',
-  surf: 'etat surface',
-  infra: 'amenagement',
-  situ: 'situation',
+  'catr', 'circ', 'nbv', 'prof', 'plan', 'lartpc', 'larrout', 'surf', 'infra', 'situ',
   // usagers
-  grav: 'gravite accident',
-  sexe: 'sexe',
-  age: 'age',
-  trajet: 'motif deplacement',
-  secuexist: 'existence securite',
-  equipement: 'equipement(s) securite',
+  'grav', 'sexe', 'age', 'trajet', 'secuexist', 'equipement',
   // vehicules
-  catv: 'type engin',
-  obs: 'obstacle fixe heurte',
-  obsm: 'obstacle mobile heurte',
-  choc: 'localisation choc',
-  manv: 'manoeuvre avant accident',
-  vehiculeid: 'identifiant vehicule',
-  typevehicules: 'type autres vehicules',
-  manoeuvehicules: 'manoeuvre autres vehicules',
-  numVehicules: 'nombre autres vehicules'
-}
-const fieldKeys = Object.keys(fields)
+  'catv', 'obs', 'obsm', 'choc', 'manv', 'vehiculeid', 'typevehicules', 'manoeuvehicules', 'numVehicules'
+]
 
-const parseManoeuvehicules = (manoeuvres: string): string => {
-  return manoeuvres.split(',').map(manoeuvehicule => manoeuvehicule.replace(' ', '')).join('/')
-}
+const unique = <T>(values: T[]): T[] => [...new Set(values)]
 
 /** Years to process, read from the downloaded caracteristiques files (one per published year). */
 export const listYears = async (dir: string): Promise<number[]> => {
@@ -74,65 +35,57 @@ export const listYears = async (dir: string): Promise<number[]> => {
     .sort((a, b) => a - b)
 }
 
+export const keptVehicleTypes = (processingConfig: ProcessingConfig): Set<string> => {
+  return new Set(processingConfig.vehicleTypes ?? [...LIGHT_VEHICLES])
+}
+
 export default async (processingConfig: ProcessingConfig, dir: string, log: ProcessingContext<ProcessingConfig>['log']): Promise<void> => {
-  await log.step('Traitement des données')
+  await log.step('Processing the data')
   const filePath = path.join(dir, OUTPUT_FILE)
-  await fs.writeFile(filePath, fieldKeys.join(',') + '\n')
+  await fs.writeFile(filePath, columns.join(',') + '\n')
   // dep is a string code ("01", "2A", "971"), the filter an integer
-  const filter = processingConfig.filter ? String(processingConfig.filter).padStart(2, '0') : undefined
-  // the vehicles kept as victims' vehicles; the others are handled like any other vehicle
-  const keptTypes = new Set<string>(processingConfig.vehicleTypes ?? [...LIGHT_VEHICLES])
+  const department = processingConfig.filter ? String(processingConfig.filter).padStart(2, '0') : undefined
+  const keptTypes = keptVehicleTypes(processingConfig)
 
   const years = await listYears(dir)
-  await log.info(`Années à traiter : ${years[0]} à ${years[years.length - 1]}`)
+  await log.info(`Years to process: ${years[0]} to ${years[years.length - 1]}`)
   for (const year of years) {
     if (shouldBeStopped) return
-    const accidentsVelos = (year < 2019) ? await processFormat2018(year, dir, log) : await processFormat2021(year, dir, log) // change her for a new format
-    const usagersVelo: Record<string, unknown>[] = []
-    accidentsVelos.forEach(accident => {
-      Object.values(accident.vehicules).forEach((vehicule: Vehicule, i, vehicules) => {
-        if (keptTypes.has(vehicule.catv ?? '')) {
-          const autreVehicules = vehicules.filter((v, j) => i !== j)
-          const autreVehiculesNonGardes = autreVehicules.filter(v => !keptTypes.has(v.catv ?? ''))
-          // other vehicles: those not kept, or the other kept ones when there are none
-          const autres = autreVehiculesNonGardes.length ? autreVehiculesNonGardes : autreVehicules
-          if (vehicule.usagers) {
-            vehicule.usagers.forEach(usager => {
-              usagersVelo.push(Object.assign({
-                catv: vehicule.catv,
-                obs: vehicule.obs,
-                obsm: vehicule.obsm,
-                choc: vehicule.choc,
-                manv: vehicule.manv,
-                vehiculeid: vehicule.id,
-                typevehicules: autres.length ? autres.map(v => v.catv).filter((v, i, s) => s.indexOf(v) === i).join(', ') : undefined,
-                manoeuvehicules: autres.map(v => v.manv).filter((v, i, s) => s.indexOf(v) === i).join(', '),
-                numVehicules: autres.length
-              }, usager, accident))
-            })
+    const accidents = (year < 2019) ? await processFormat2018(year, dir) : await processFormat2021(year, dir)
+    const lines: Record<string, unknown>[] = []
+    for (const accident of accidents) {
+      if (department && accident.dep !== department) continue
+      Object.values(accident.vehicles).forEach((vehicle: Vehicle, i, vehicles) => {
+        if (!keptTypes.has(vehicle.catv ?? '')) return
+        const otherVehicles = vehicles.filter((v, j) => i !== j)
+        const otherNotKept = otherVehicles.filter(v => !keptTypes.has(v.catv ?? ''))
+        // other vehicles: those not kept, or the other kept ones when there are none
+        const others = otherNotKept.length ? otherNotKept : otherVehicles
+        for (const person of vehicle.persons ?? []) {
+          const line: Record<string, unknown> = {
+            ...accident,
+            ...person,
+            catv: vehicle.catv,
+            obs: vehicle.obs,
+            obsm: vehicle.obsm,
+            choc: vehicle.choc,
+            manv: vehicle.manv,
+            vehiculeid: vehicle.id,
+            typevehicules: unique(others.map(v => v.catv)).join('/'),
+            manoeuvehicules: unique(others.map(v => v.manv)).join('/'),
+            numVehicules: others.length
           }
+          lines.push(Object.fromEntries(columns.map(c => [c, line[c] ?? ''])))
         }
       })
-    })
-    const accidentWrite: Record<string, unknown>[] = []
-    for (const accident of usagersVelo) {
-      if (typeof accident.typevehicules === 'string' && accident.typevehicules.length > 2) {
-        accident.typevehicules = accident.typevehicules.split(',').join('/')
-      }
-      if (typeof accident.manoeuvehicules === 'string' && accident.manoeuvehicules.length > 2) {
-        accident.manoeuvehicules = parseManoeuvehicules(accident.manoeuvehicules)
-      }
-      if (filter && accident.dep !== filter) continue
-      accidentWrite.push(Object.fromEntries(fieldKeys.map(f => [f, accident[f] ?? ''])))
     }
-    if (accidentWrite.length > 0) {
-      await log.info('Ecriture du fichier csv')
+    if (lines.length > 0) {
       // drop the header line, already written once at the top of the file
-      const csv = (await json2csv(accidentWrite)).replace(/^(.*\n)/, '')
+      const csv = (await json2csv(lines)).replace(/^(.*\n)/, '')
       await fs.appendFile(filePath, csv + '\n')
+      await log.info(`${year}: ${lines.length} victims`)
     } else {
-      await log.warning(`Aucune donnée récupérée pour ${year}`)
+      await log.warning(`${year}: no victim found`)
     }
-    await log.info(`Accidents velo ${year} terminé`)
   }
 }
