@@ -7,6 +7,7 @@ import { csv2json } from 'json-2-csv'
 import type { ProcessingConfig } from '../types/processingConfig/index.ts'
 import process, { listYears, OUTPUT_FILE } from '../lib/process.ts'
 import { datasetMetadata } from '../lib/metadata.ts'
+import { communeCode } from '../lib/processFormat2018.ts'
 
 import processingConfigSchema from '../processing-config-schema.json' with { type: 'json' }
 
@@ -62,6 +63,15 @@ describe('Accidents processing', () => {
     })
     const rows = await csv2json(lines.join('\n')) as Record<string, unknown>[]
     assert.deepEqual(rows.map(r => [r.catv, String(r.typevehicules)]), [[undefined, '80']])
+  })
+
+  it('should build INSEE commune codes from the 2005-2018 split columns', () => {
+    assert.equal(communeCode('750', '12'), '75112')
+    assert.equal(communeCode('750', '112'), '75112')
+    assert.equal(communeCode('750', '56'), '75056')
+    assert.equal(communeCode('590', '350'), '59350')
+    assert.equal(communeCode('201', '4'), '2A004')
+    assert.equal(communeCode('971', '20'), '97120')
   })
 
   it('should describe the kept vehicle types in the metadata', () => {

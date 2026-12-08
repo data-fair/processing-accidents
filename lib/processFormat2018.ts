@@ -13,8 +13,10 @@ const departmentCode = (code: string): string => {
   return c
 }
 
-const communeCode = (dep: string, com: string): string => {
+// until May 2007 Paris carries the arrondissement number (1 to 20) instead of its INSEE code 1xx
+export const communeCode = (dep: string, com: string): string => {
   const d = (dep.length === 3) ? departmentCode(dep) : dep
+  if (d === '75' && Number(com) >= 1 && Number(com) <= 20) com = String(100 + Number(com))
   return d + com.padStart(3, '0').substring(d.length - 2)
 }
 
